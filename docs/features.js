@@ -1,10 +1,11 @@
+import {mountRetrieval} from './retrieval.js';
 // Local, deterministic tools for the interactive prototypes. No external services.
 export function mountFeatures(c,api){
  const section=document.createElement('section');section.className='panel';section.style.marginBottom='18px';
  document.querySelector('#metrics').after(section);
  const $=s=>section.querySelector(s);
  const output=()=>section.querySelector('output');
- const report=t=>{output().textContent=t};
+ const report=t=>{let o=output();if(!o){o=document.createElement('output');o.className='notice';o.setAttribute('aria-live','polite');section.append(o)}o.textContent=t};
  if(c.id==='nesto'){
   section.innerHTML='<h2>Salary savings planner</h2><p>Preview an automatic savings allocation before recording it.</p><div class="toolbar"><label>Salary ₹<input id="salary" type="number" min="0" value="48000"></label><label>Save %<input id="rate" type="number" min="0" max="100" value="20"></label><button id="apply">Record savings</button></div><output class="notice"></output>';
   const calc=()=>Math.round(Math.max(0,Number($('#salary').value)||0)*Math.min(100,Math.max(0,Number($('#rate').value)||0)))/100;
@@ -25,8 +26,7 @@ export function mountFeatures(c,api){
   const rate={Plastic:10,Paper:5,Metal:15,Glass:12};const points=()=>rate[$('#material').value]*Math.min(1000,Math.max(1,Math.floor(Number($('#qty').value)||1)));const draw=()=>report(points()+' EcoPoints');section.addEventListener('input',draw);draw();
   $('#log').onclick=()=>{api.add({name:$('#qty').value+' × '+$('#material').value,material:$('#material').value,points:points()});report('Recycling logged.')};
  }else if(c.id==='teach'){
-  section.innerHTML='<h2>Skill gap matcher</h2><p>Enter a role’s required skills to compare against your recorded skill matches.</p><label>Required skills, comma separated<input id="skills" value="Python, SQL, JavaScript"></label><button id="match" style="margin-top:12px">Calculate match</button><output class="notice"></output>';
-  const draw=()=>{const need=[...new Set($('#skills').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];const have=new Set(api.rows().map(r=>r.name.toLowerCase()));const missing=need.filter(x=>!have.has(x));report((need.length-missing.length)+' / '+need.length+' skills matched. Missing: '+(missing.join(', ')||'none'))};$('#match').onclick=draw;draw();document.addEventListener('demo:updated',draw);
+  mountRetrieval(section,report);
  }else if(c.id==='attend'){
   section.innerHTML='<h2>Session export</h2><p>Download the current register as CSV.</p><button id="export">Download CSV</button><output class="notice"></output>';
   $('#export').onclick=()=>{const quote=v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';const csv=['Student,Session,Status',...api.rows().map(r=>[r.name,r.session,r.status].map(quote).join(','))].join('\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='attendance.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);report('CSV prepared.')};

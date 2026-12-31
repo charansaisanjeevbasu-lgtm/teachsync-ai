@@ -38,7 +38,7 @@ export const config = {
       "label": "Skill matches"
     },
     {
-      "label": "Readiness points",
+      "label": "Mean readiness",
       "field": "score"
     }
   ],
